@@ -1,0 +1,24 @@
+//@version=5
+strategy("GA-FX 1M Enhanced", overlay=true)
+
+rsi_len = input.int(14, "RSI Length")
+ema_len = input.int(200, "EMA (HTF)")
+atr_len = input.int(14, "ATR Length")
+
+rsi = ta.rsi(close, rsi_len)
+ema_htf = request.security(syminfo.tickerid, "60", ta.ema(close, ema_len))
+atr = ta.atr(atr_len)
+
+body_size = math.abs(close - open)
+strong_body = body_size > (0.5 * atr)
+
+bullish = close > open and close > ema_htf and strong_body and rsi < 50
+bearish = close < open and close < ema_htf and strong_body and rsi > 50
+
+if bullish
+    alert(str.format("{\"tag\":\"GA-FX\",\"symbol\":\"{0}\",\"tf\":\"1M\",\"dir\":\"buy\",\"price\":{1},\"sl\":{2},\"tp\":{3},\"ts\":{4}}",
+     syminfo.ticker, close, close - atr, close + atr*2, timenow), alert.freq_once_per_bar_close)
+
+if bearish
+    alert(str.format("{\"tag\":\"GA-FX\",\"symbol\":\"{0}\",\"tf\":\"1M\",\"dir\":\"sell\",\"price\":{1},\"sl\":{2},\"tp\":{3},\"ts\":{4}}",
+     syminfo.ticker, close, close + atr, close - atr*2, timenow), alert.freq_once_per_bar_close)
